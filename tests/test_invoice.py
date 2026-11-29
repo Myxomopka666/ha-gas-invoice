@@ -92,6 +92,8 @@ def test_gap_filled_from_readings():
     w = []
     gaps = inv.find_gaps([a, b], w)
     assert len(gaps) == 1 and gaps[0].m3 == 5627 - 5423 and gaps[0].estimated
+    assert inv.gap_totals(gaps) == (204.0, gaps[0].total)
+    assert inv.gap_totals([]) == (0.0, 0.0)
 
 
 def test_distribute_preserves_totals():
