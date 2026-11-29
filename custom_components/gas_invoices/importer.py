@@ -165,7 +165,7 @@ async def async_import(hass: HomeAssistant, store: Store, opts: dict) -> dict:
             translation_placeholders={"folder": str(folder)},
         )
 
-    tz = ZoneInfo(hass.config.time_zone)
+    tz = await dt_util.async_get_time_zone(hass.config.time_zone)
     warnings: list[str] = []
     cache = await store.async_load() or {}
     texts: dict[str, str] = cache.setdefault("texts", {})

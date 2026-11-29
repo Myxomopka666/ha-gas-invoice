@@ -12,6 +12,7 @@ from aiohttp import web
 from homeassistant.components.http import KEY_HASS_USER, HomeAssistantView
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers.http import KEY_HASS
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_FOLDER, DOMAIN
 from .importer import MAX_PDF_SIZE, MAX_ZIP_MEMBERS, UploadResult, save_files
@@ -80,7 +81,7 @@ class GasInvoicesUploadView(HomeAssistantView):
             return self.json_message("No files", 400)
 
         folder = Path(entry_options(entry)[CONF_FOLDER])
-        tz = ZoneInfo(hass.config.time_zone)
+        tz = await dt_util.async_get_time_zone(hass.config.time_zone)
         store = entry.runtime_data.store
         cache = await store.async_load() or {}
         texts = cache.setdefault("texts", {})

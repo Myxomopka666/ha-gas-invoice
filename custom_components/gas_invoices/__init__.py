@@ -11,7 +11,6 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import voluptuous as vol
 
@@ -24,6 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BASE_LOAD,
@@ -143,8 +143,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 translation_placeholders={"file": str(path)},
             )
         data = await hass.async_add_executor_job(path.read_bytes)
+        tz = await dt_util.async_get_time_zone(hass.config.time_zone)
         return await hass.async_add_executor_job(
-            debug_pdf, data, path.name, ZoneInfo(hass.config.time_zone), call.data.get(CONF_MASK, [])
+            debug_pdf, data, path.name, tz, call.data.get(CONF_MASK, [])
         )
 
     hass.services.async_register(
