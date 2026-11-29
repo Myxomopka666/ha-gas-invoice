@@ -165,7 +165,7 @@ async def async_import(hass: HomeAssistant, store: Store, opts: dict) -> dict:
             translation_placeholders={"folder": str(folder)},
         )
 
-    tz = ZoneInfo(hass.config.time_zone)
+    tz = await dt_util.async_get_time_zone(hass.config.time_zone)
     warnings: list[str] = []
     cache = await store.async_load() or {}
     texts: dict[str, str] = cache.setdefault("texts", {})
@@ -186,6 +186,8 @@ async def async_import(hass: HomeAssistant, store: Store, opts: dict) -> dict:
             "to": None,
             "total_m3": 0.0,
             "total": 0.0,
+            "estimated_m3": 0.0,
+            "estimated_total": 0.0,
             "currency": None,
             "last_invoice": None,
             "gaps": [],
@@ -245,6 +247,7 @@ async def async_import(hass: HomeAssistant, store: Store, opts: dict) -> dict:
     _add_stats(hass, STAT_COST, names[2], currency, None, hourly, 2)
 
     real = [i for i in invoices if not i.estimated]
+    est_m3, est_total = inv_mod.gap_totals(gaps) if opts[CONF_FILL_GAPS] else (0.0, 0.0)
     result = {
         "imported_at": dt_util.utcnow().isoformat(),
         "folder": str(folder),
@@ -255,6 +258,9 @@ async def async_import(hass: HomeAssistant, store: Store, opts: dict) -> dict:
         # from the hourly values, so overlapping invoices are not counted twice
         "total_m3": round(sum(r[0] for r in hourly.values()), 1),
         "total": round(sum(r[2] for r in hourly.values()), 2),
+        # the part of total_m3 / total that comes from filled gaps, not from invoices
+        "estimated_m3": est_m3,
+        "estimated_total": est_total,
         "currency": currency,
         "last_invoice": real[-1].as_dict(tz),
         "gaps": [g.as_dict(tz) for g in gaps],

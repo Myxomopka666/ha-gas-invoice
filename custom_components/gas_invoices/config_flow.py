@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BASE_LOAD,
@@ -113,7 +114,7 @@ class GasInvoicesOptionsFlow(OptionsFlow):
         if user_input is not None:
             entry = self.config_entry
             folder = Path(entry_options(entry)[CONF_FOLDER])
-            tz = ZoneInfo(self.hass.config.time_zone)
+            tz = await dt_util.async_get_time_zone(self.hass.config.time_zone)
             store = entry.runtime_data.store
             cache = await store.async_load() or {}
             texts = cache.setdefault("texts", {})
@@ -170,7 +171,7 @@ class GasInvoicesOptionsFlow(OptionsFlow):
     async def async_step_debug(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Diagnostics: invoice text with personal data masked (for a new supplier)."""
         if user_input is not None:
-            tz = ZoneInfo(self.hass.config.time_zone)
+            tz = await dt_util.async_get_time_zone(self.hass.config.time_zone)
             extra = [w.strip() for w in str(user_input.get(CONF_MASK, "")).split(",") if w.strip()]
             res = await self.hass.async_add_executor_job(
                 _process_debug, self.hass, user_input[CONF_FILE], tz, extra

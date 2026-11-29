@@ -83,6 +83,8 @@ SENSORS = (
             "to": r.get("to"),
             "total_m3": r.get("total_m3"),
             "total": r.get("total", r.get("total_eur")),
+            "estimated_m3": r.get("estimated_m3", 0.0),
+            "estimated_total": r.get("estimated_total", 0.0),
             "currency": _currency(r),
             "gaps": r.get("gaps"),
             "warnings": r.get("warnings"),

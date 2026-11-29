@@ -211,6 +211,11 @@ def find_gaps(invs: list[Invoice], warnings: list[str]) -> list[Invoice]:
     return gaps
 
 
+def gap_totals(gaps: list[Invoice]) -> tuple[float, float]:
+    """(m3, cost) of the estimated gaps, to show how much of the totals is not invoiced."""
+    return round(sum(g.m3 for g in gaps), 1), round(sum(g.total or 0.0 for g in gaps), 2)
+
+
 # ----------------------------------------------------------------- distribution
 def hour_range(start: datetime, end: datetime):
     h = start.replace(minute=0, second=0, microsecond=0)

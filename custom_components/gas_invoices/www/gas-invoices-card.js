@@ -27,6 +27,7 @@ const TEXT = {
     invoices: "Фактури",
     total: "Общо",
     totalCost: "Общо разход",
+    est: "в т.ч. {v} по оценка",
     last: "Последна фактура",
     price: "Цена",
     period: "Период",
@@ -57,6 +58,7 @@ const TEXT = {
     invoices: "Invoices",
     total: "Total",
     totalCost: "Total cost",
+    est: "incl. {v} estimated",
     last: "Last invoice",
     price: "Price",
     period: "Period",
@@ -276,6 +278,9 @@ class GasInvoicesCard extends HTMLElement {
       count: e.invoices?.state ?? "–",
       totalM3: n(inv.total_m3, 0),
       totalCost: n(inv.total ?? inv.total_eur),
+      // part of the totals that comes from filled gaps between invoices
+      estM3: inv.estimated_m3 ? `${n(inv.estimated_m3, 0)} m³` : "",
+      estCost: inv.estimated_total ? `${n(inv.estimated_total)} ${sym(inv.currency || "EUR")}` : "",
       cur: sym(inv.currency || e.cost?.attributes.unit_of_measurement || "EUR"),
       lastM3: n(e.m3?.state, 0),
       lastCost: n(e.cost?.state),
@@ -305,8 +310,17 @@ class GasInvoicesCard extends HTMLElement {
   _importLine(d) {
     const r = this._result;
     if (!r?.import) return "";
+    const cur = d.sym(r.import.currency || "EUR");
+    const est = r.import.estimated_m3
+      ? ` <span class="muted">(${this._est(`${d.n(r.import.estimated_m3, 0)} m³ · ${d.n(r.import.estimated_total)} ${cur}`)})</span>`
+      : "";
     return `<div class="import-line"><ha-icon icon="mdi:check-circle"></ha-icon>
-      ${this._t.imported}: <b>${r.import.invoices}</b> · <b>${d.n(r.import.total_m3, 0)} m³</b> · <b>${d.n(r.import.total)} ${d.sym(r.import.currency || "EUR")}</b></div>`;
+      ${this._t.imported}: <b>${r.import.invoices}</b> · <b>${d.n(r.import.total_m3, 0)} m³</b> · <b>${d.n(r.import.total)} ${cur}</b>${est}</div>`;
+  }
+
+  // "incl. 2,365 m³ estimated"; "" when nothing was estimated
+  _est(v) {
+    return v ? this._t.est.replace("{v}", v) : "";
   }
 
   _errors() {
@@ -403,8 +417,8 @@ class GasInvoicesCard extends HTMLElement {
       </div>
       <div class="stats">
         <div class="stat"><ha-icon icon="mdi:file-document-multiple-outline"></ha-icon><div><div class="sv">${d.count}</div><div class="sl">${t.invoices}</div></div></div>
-        <div class="stat"><ha-icon icon="mdi:meter-gas-outline"></ha-icon><div><div class="sv">${d.totalM3} m³</div><div class="sl">${t.total}</div></div></div>
-        <div class="stat"><ha-icon icon="mdi:cash-multiple"></ha-icon><div><div class="sv">${d.totalCost} ${d.cur}</div><div class="sl">${t.totalCost}</div></div></div>
+        <div class="stat"><ha-icon icon="mdi:meter-gas-outline"></ha-icon><div><div class="sv">${d.totalM3} m³</div><div class="sl">${t.total}</div>${d.estM3 ? `<div class="sl est">${this._est(d.estM3)}</div>` : ""}</div></div>
+        <div class="stat"><ha-icon icon="mdi:cash-multiple"></ha-icon><div><div class="sv">${d.totalCost} ${d.cur}</div><div class="sl">${t.totalCost}</div>${d.estCost ? `<div class="sl est">${this._est(d.estCost)}</div>` : ""}</div></div>
       </div>`;
   }
 
@@ -413,7 +427,7 @@ class GasInvoicesCard extends HTMLElement {
     return `
       <div class="grid">
         <div><span class="label">${t.invoices}</span><span class="value">${d.count}</span></div>
-        <div><span class="label">${t.total}</span><span class="value">${d.totalM3} m³ · ${d.totalCost} ${d.cur}</span></div>
+        <div><span class="label">${t.total}</span><span class="value">${d.totalM3} m³ · ${d.totalCost} ${d.cur}${d.estM3 ? ` <span class="muted">(${this._est(`${d.estM3} · ${d.estCost}`)})</span>` : ""}</span></div>
         <div><span class="label">${t.last}</span><span class="value">${d.lastM3} m³ · ${d.lastCost} ${d.cur} · ${d.price} ${d.cur}/m³</span></div>
         <div><span class="label">${t.period}</span><span class="value">${d.from} – ${d.to}</span></div>
       </div>`;
@@ -426,8 +440,8 @@ class GasInvoicesCard extends HTMLElement {
     return `
       <div class="slist">
         ${row("mdi:file-document-multiple-outline", t.invoices, d.count)}
-        ${row("mdi:meter-gas-outline", t.total, `${d.totalM3} m³`)}
-        ${row("mdi:cash-multiple", t.totalCost, `${d.totalCost} ${d.cur}`)}
+        ${row("mdi:meter-gas-outline", t.total, `${d.totalM3} m³${d.estM3 ? ` <span class="muted">(${this._est(d.estM3)})</span>` : ""}`)}
+        ${row("mdi:cash-multiple", t.totalCost, `${d.totalCost} ${d.cur}${d.estCost ? ` <span class="muted">(${this._est(d.estCost)})</span>` : ""}`)}
         ${row("mdi:fire", t.last, `${d.lastM3} m³ · ${d.lastCost} ${d.cur}`)}
         ${row("mdi:tag-outline", t.price, `${d.price} ${d.cur}/m³`)}
         ${row("mdi:calendar-range", t.period, `${d.from} – ${d.to}`)}
@@ -547,6 +561,7 @@ const STYLES = `
   .stat ha-icon { color: var(--gi-accent); flex-shrink:0; }
   .sv { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sl { font-size:.75em; color: var(--secondary-text-color); }
+  .sl.est { font-style: italic; }
   .rtiles { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; }
   .rtile { text-align:center; padding:10px 4px; border-radius:10px; background: color-mix(in srgb, var(--c) 12%, transparent); }
   .rtile ha-icon { color: var(--c); }
